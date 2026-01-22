@@ -2,129 +2,150 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Robot UI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Robot Mobile Control</title>
 
 <style>
-  body {
-    background: #0f172a;
-    color: white;
-    font-family: Arial;
-    text-align: center;
-  }
+body {
+  margin: 0;
+  background: #020617;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
 
-  .panel {
+/* บังคับแนวนอน */
+@media screen and (orientation: portrait) {
+  body::before {
+    content: "📱 กรุณาหมุนมือถือเป็นแนวนอน";
+    position: fixed;
+    inset: 0;
     background: #020617;
-    padding: 20px;
-    border-radius: 12px;
-    display: inline-block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    z-index: 999;
   }
+}
 
-  .status {
-    margin: 10px;
-    padding: 10px;
-    border-radius: 8px;
-    background: #1e293b;
-    font-size: 18px;
-  }
+h1 {
+  margin: 10px 0;
+}
 
-  .on { background: #16a34a; }
-  .off { background: #dc2626; }
+.status {
+  margin: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #1e293b;
+  font-size: 20px;
+}
 
-  .btn {
-    width: 80px;
-    height: 60px;
-    font-size: 20px;
-    margin: 5px;
-    border-radius: 10px;
-    border: none;
-    background: #2563eb;
-    color: white;
-  }
+.on { background: #16a34a; }
+.off { background: #dc2626; }
 
-  .active {
-    background: #facc15;
-    color: black;
-  }
+.container {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: 100px 100px 100px;
+  grid-template-rows: 100px 100px 100px;
+  gap: 10px;
+}
+
+.btn {
+  background: #2563eb;
+  border: none;
+  border-radius: 15px;
+  font-size: 26px;
+  color: white;
+}
+
+.btn:active {
+  background: #facc15;
+  color: black;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.toggle {
+  background: #16a34a;
+  font-size: 22px;
+  padding: 15px;
+  border-radius: 15px;
+  border: none;
+}
+
+.toggle.off {
+  background: #dc2626;
+}
 </style>
 </head>
 
 <body>
 
-<h1>🤖 Robot Control</h1>
-<p>W A S D = คุม | E = เปิด/ปิด | Space = หยุด</p>
+<h1>🤖 Robot Mobile Control</h1>
 
-<div class="panel">
-  <div id="sys" class="status off">SYSTEM : OFF</div>
-  <div id="info" class="status">STATUS : STOP</div>
+<div id="sys" class="status off">SYSTEM : OFF</div>
+<div id="info" class="status">STATUS : STOP</div>
 
-  <button id="w" class="btn">W</button><br>
-  <button id="a" class="btn">A</button>
-  <button id="sbtn" class="btn">S</button>
-  <button id="d" class="btn">D</button><br><br>
+<div class="container">
 
-  <button id="e" class="btn">E</button>
+  <!-- ปุ่มควบคุม -->
+  <div class="pad">
+    <div></div>
+    <button class="btn" ontouchstart="cmd('F','เดินหน้า')">▲</button>
+    <div></div>
+
+    <button class="btn" ontouchstart="cmd('L','เลี้ยวซ้าย')">◀</button>
+    <button class="btn" ontouchstart="cmd('S','หยุด')">■</button>
+    <button class="btn" ontouchstart="cmd('R','เลี้ยวขวา')">▶</button>
+
+    <div></div>
+    <button class="btn" ontouchstart="cmd('B','ถอยหลัง')">▼</button>
+    <div></div>
+  </div>
+
+  <!-- ระบบ -->
+  <div class="control">
+    <button id="power" class="toggle off" ontouchstart="toggleSystem()">
+      เปิด / ปิด
+    </button>
+  </div>
+
 </div>
 
 <script>
 let systemOn = false;
 
-function setInfo(text) {
-  document.getElementById("info").innerText = text;
+function toggleSystem() {
+  systemOn = !systemOn;
+
+  document.getElementById("sys").innerText =
+    "SYSTEM : " + (systemOn ? "ON" : "OFF");
+  document.getElementById("sys").className =
+    "status " + (systemOn ? "on" : "off");
+
+  document.getElementById("power").className =
+    "toggle " + (systemOn ? "" : "off");
+
+  fetch("/" + (systemOn ? "E1" : "E0"));
 }
 
-function activate(id) {
-  document.getElementById(id).classList.add("active");
-}
-
-function deactivateAll() {
-  document.querySelectorAll(".btn").forEach(b => b.classList.remove("active"));
-}
-
-document.addEventListener("keydown", (e) => {
-  let k = e.key.toLowerCase();
-
-  if (k === 'e') {
-    systemOn = !systemOn;
-    document.getElementById("sys").innerText =
-      "SYSTEM : " + (systemOn ? "ON" : "OFF");
-    document.getElementById("sys").className =
-      "status " + (systemOn ? "on" : "off");
-    fetch("/" + (systemOn ? "E1" : "E0"));
-    activate("e");
-    return;
-  }
-
+function cmd(c, text) {
   if (!systemOn) return;
-
-  if (k === 'w') {
-    activate("w");
-    setInfo("กำลังกด: W (เดินหน้า)");
-    fetch("/F");
-  }
-  if (k === 'a') {
-    activate("a");
-    setInfo("กำลังกด: A (ซ้าย)");
-    fetch("/L");
-  }
-  if (k === 's') {
-    activate("sbtn");
-    setInfo("กำลังกด: S (ถอย)");
-    fetch("/B");
-  }
-  if (k === 'd') {
-    activate("d");
-    setInfo("กำลังกด: D (ขวา)");
-    fetch("/R");
-  }
-  if (k === ' ') {
-    setInfo("STATUS : STOP");
-    fetch("/S");
-  }
-});
-
-document.addEventListener("keyup", () => {
-  deactivateAll();
-});
+  document.getElementById("info").innerText = "STATUS : " + text;
+  fetch("/" + c);
+}
 </script>
 
 </body>
